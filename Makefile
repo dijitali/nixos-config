@@ -35,6 +35,7 @@ droid:
 # Bump flake inputs (nixpkgs, home-manager, nixos-hardware, nix-on-droid) in flake.lock.
 update:
 	nix flake update
+	scripts/update-caddy-hash.sh
 
 # Bump only the site repos served by $(SERVER) (its `web.sites`, which are
 # flake inputs of the same names) to their latest commits, leaving nixpkgs and

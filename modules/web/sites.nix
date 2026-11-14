@@ -82,6 +82,16 @@ in
       enable = true;
       adapter = "caddyfile";
       configFile = validated;
+      # Plugins the site configs rely on: caddy-ratelimit for `rate_limit`
+      # (tone-ieuan-net). Not in the binary cache, so whichever machine builds
+      # the system compiles it, once per Caddy or plugin version. `hash`
+      # changes whenever nixpkgs moves Caddy: Renovate's lock updates refresh
+      # it with scripts/update-caddy-hash.sh (run that by hand after a manual
+      # `nix flake update`).
+      package = pkgs.caddy.withPlugins {
+        plugins = [ "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6" ];
+        hash = "sha256-4RCeAQa+1WsUpCn+q78XRq280yNMRAQzpPxvLZmUiSs=";
+      };
     };
 
     # Caddy's data dir holds ACME account and certificate keys. systemd

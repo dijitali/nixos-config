@@ -8,6 +8,13 @@
   "github-actions": {
     "enabled": false
   },
+  "postUpgradeTasks": {
+    "description": "After a nix update, refresh the caddy-ratelimit build's fixed-output hash in modules/web/sites.nix if nixpkgs moved Caddy (the nix manager only rewrites flake.lock). Allowed by RENOVATE_ALLOWED_COMMANDS in .github/workflows/renovate.yml.",
+    "commands": ["scripts/update-caddy-hash.sh"],
+    "fileFilters": ["modules/web/sites.nix"],
+    "executionMode": "branch",
+    "installTools": { "nix": {} }
+  },
   "lockFileMaintenance": {
     "enabled": true,
     "description": "Renovate's nix manager refreshes a branch- or tag-tracking input only through a whole-lock `nix flake update` (per-input PRs need a rev pinned in flake.nix). The private site inputs are fetched through the git insteadOf rules in .github/workflows/renovate.yml. Automerge waits for the test-server status from .github/workflows/renovate.yml; platformAutomerge is off because GitHub's own auto-merge, with no required checks, would merge straight away.",
