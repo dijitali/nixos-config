@@ -107,10 +107,13 @@ workflow's second job runs the server VM test (`make test-server`, with KVM)
 and evaluates the laptop, then reports a `test-server` status that Renovate's
 automerge waits for. A failed test leaves the PR open; re-test it with *Run
 workflow* and "retest" ticked. Other Renovate PRs (a nixpkgs channel jump)
-stay manual. The workflow runs with its
+stay manual. Caddy is built with the caddy-ratelimit plugin, pinned by a
+fixed-output hash that changes whenever nixpkgs moves Caddy; Renovate's
+`postUpgradeTasks` runs `scripts/update-caddy-hash.sh` to rewrite it in the
+same commit (`make update` runs it too). The workflow runs with its
 `GITHUB_TOKEN` and reaches the private site repos through git `insteadOf`
 rules that map the `github-<repo>` SSH aliases to HTTPS with the
-`RENOVATE_SITES_TOKEN` secret (Contents: read on the five site repos); the
+`RENOVATE_SITES_TOKEN` secret (Contents: read on the six site repos); the
 lock keeps the SSH URLs. It needs Settings > Actions > General > "Allow GitHub
 Actions to create and approve pull requests". Its
 nix manager can't bump one input at a time unless `flake.nix` pins a `rev`, so

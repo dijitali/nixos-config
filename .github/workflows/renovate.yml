@@ -6,7 +6,7 @@
 # pull requests". GITHUB_TOKEN can't change workflow files, so renovate.json
 # leaves the github-actions manager off.
 #
-# The lock update has to fetch the five private site repos, which flake.nix
+# The lock update has to fetch the six private site repos, which flake.nix
 # reaches over git+ssh://git@github-<repo>/... aliases. git rewrites each alias
 # to HTTPS with RENOVATE_SITES_TOKEN, a fine-grained token with Contents: read
 # on those repos only (customEnvVariables reach every command Renovate runs).
@@ -15,7 +15,14 @@
 # needs its own pair here. The lock keeps the SSH URLs. This repo is public,
 # but nothing the run logs or commits is private: the sites' names, commits
 # and hashes are already in flake.nix and flake.lock, and GitHub masks the
-# token in logs. Keep the triggers to schedule and workflow_dispatch: never a
+# token in logs.
+#
+# After a nix update, renovate.json's postUpgradeTasks runs
+# scripts/update-caddy-hash.sh, which refreshes the caddy-ratelimit build's
+# fixed-output hash in modules/web/sites.nix when nixpkgs has moved Caddy.
+# RENOVATE_ALLOWED_COMMANDS allows that one script and nothing else.
+#
+# Keep the triggers to schedule and workflow_dispatch: never a
 # pull_request_target, which would hand the secret to code from a fork.
 #
 # The second job tests Renovate's weekly lock update (the server's NixOS VM
@@ -62,9 +69,10 @@ jobs:
           RENOVATE_ONBOARDING: "false"
           RENOVATE_REQUIRE_CONFIG: required
           RENOVATE_BINARY_SOURCE: install
+          RENOVATE_ALLOWED_COMMANDS: '["^scripts/update-caddy-hash\\.sh$"]'
           RENOVATE_CUSTOM_ENV_VARIABLES: >-
             {
-            "GIT_CONFIG_COUNT": "5",
+            "GIT_CONFIG_COUNT": "6",
             "GIT_CONFIG_KEY_0": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/ieuan-net.insteadOf",
             "GIT_CONFIG_VALUE_0": "ssh://git@github-ieuan-net/dijitali/ieuan-net",
             "GIT_CONFIG_KEY_1": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/ieuan-co-uk.insteadOf",
@@ -74,7 +82,9 @@ jobs:
             "GIT_CONFIG_KEY_3": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/net-diagnostics.insteadOf",
             "GIT_CONFIG_VALUE_3": "ssh://git@github-net-diagnostics/dijitali/net-diagnostics",
             "GIT_CONFIG_KEY_4": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/jnkns-uk.insteadOf",
-            "GIT_CONFIG_VALUE_4": "ssh://git@github-jnkns-uk/dijitali/jnkns-uk"
+            "GIT_CONFIG_VALUE_4": "ssh://git@github-jnkns-uk/dijitali/jnkns-uk",
+            "GIT_CONFIG_KEY_5": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/tone-ieuan-net.insteadOf",
+            "GIT_CONFIG_VALUE_5": "ssh://git@github-tone-ieuan-net/dijitali/tone-ieuan-net"
             }
 
   test-lock-maintenance:

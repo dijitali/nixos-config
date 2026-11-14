@@ -23,6 +23,8 @@
     ../../modules/locale.nix
     ../../modules/nix.nix
     ../../modules/vuln-scan
+
+    inputs.tone-ieuan-net.nixosModules.default
   ];
 
   networking.hostName = "jenkosrv-fsn1-3";
@@ -42,8 +44,12 @@
       jensys-uk
       net-diagnostics
       jnkns-uk
+      tone-ieuan-net
       ;
   };
+
+  # iptone's backend, on loopback where its Caddy config proxies to.
+  services.iptone.enable = true;
 
   # Weekly vulnerability report by email (modules/vuln-scan). The Fastmail app
   # password is written by vps-config's install script.

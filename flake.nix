@@ -45,6 +45,13 @@
     jensys-uk.url = "git+ssh://git@github-jensys-uk/dijitali/jensys-uk";
     net-diagnostics.url = "git+ssh://git@github-net-diagnostics/dijitali/net-diagnostics";
     jnkns-uk.url = "git+ssh://git@github-jnkns-uk/dijitali/jnkns-uk";
+    # Unlike the others it runs a backend, so the host also imports its
+    # nixosModules.default (services.iptone).
+    tone-ieuan-net = {
+      url = "git+ssh://git@github-tone-ieuan-net/dijitali/tone-ieuan-net";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
 
     # Wipe-on-boot root for the cloud servers (modules/impermanence.nix). No
     # release tags upstream; the commit is pinned in flake.lock.
