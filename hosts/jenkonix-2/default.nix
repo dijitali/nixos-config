@@ -21,6 +21,7 @@
     ../../modules/networking.nix
     ../../modules/desktop.nix
     ../../modules/hardware.nix
+    ../../modules/power.nix
     ../../modules/security.nix
     ../../modules/secure-boot.nix
     ../../modules/locale.nix
@@ -39,6 +40,12 @@
   # this same entry, remove it here to avoid a duplicate definition.)
   boot.initrd.luks.devices."luks-58f3676b-64b0-4165-88f1-366ef142fbcf".device =
     "/dev/disk/by-uuid/58f3676b-64b0-4165-88f1-366ef142fbcf";
+
+  # Hibernate to (and resume from) the encrypted swap. The swap mapper is
+  # already unlocked in the initrd by the entry above, so the systemd initrd
+  # can find the hibernation image before mounting root. Used by the battery
+  # protection in ../../modules/power.nix.
+  boot.resumeDevice = "/dev/mapper/luks-58f3676b-64b0-4165-88f1-366ef142fbcf";
 
   # This value determines the NixOS release from which the default settings
   # for stateful data were taken. Do not change without reading the docs.
