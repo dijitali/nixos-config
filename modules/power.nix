@@ -5,22 +5,27 @@
 # host file).
 #
 # Inside a Plasma session PowerDevil owns the lid/sleep button and shows the
-# low/critical battery notifications. Set System Settings -> Power Management
-# -> On Battery -> "When sleeping, enter: Standby, then hibernate" once per
-# user so a suspended laptop also hibernates before going flat. That lives in
-# the user's powerdevilrc and is deliberately not managed here (a Home Manager
-# file would be read-only and break the GUI).
+# low/critical battery notifications, using its own thresholds from the user's
+# powerdevilrc (not the UPower ones below). Set System Settings -> Power
+# Management -> On Battery -> "When sleeping, enter: Standby, then hibernate"
+# once per user so a suspended laptop also hibernates before going flat. That
+# lives in the user's powerdevilrc and is deliberately not managed here (a Home
+# Manager file would be read-only and break the GUI).
 {
   # System-level critical-battery policy, independent of the desktop session
   # (Plasma already enables UPower). The NixOS defaults are 20/5/2 with
   # HybridSleep, which waits until 2% then sits suspended and drains to 0.
+  # Only percentageAction has a real effect: UPower itself runs
+  # criticalPowerAction there, whatever session is active.
   services.upower = {
     enable = true;
-    # "Battery low" warning.
+    # Only sets UPower's WarningLevel for clients that read it. Plasma shows no
+    # warning from this; PowerDevil uses its own levels from powerdevilrc.
     percentageLow = 15;
-    # "Battery critical" warning.
+    # As above: WarningLevel only, no notification from UPower.
     percentageCritical = 10;
-    # Take criticalPowerAction at this level.
+    # UPower takes criticalPowerAction at this level. This is the one that
+    # matters.
     percentageAction = 5;
     # Hibernate keeps the session and draws no power. UPower falls back to
     # power-off if hibernation isn't available.
