@@ -525,11 +525,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794697053,
-        "narHash": "sha256-4a/7BK5xkcDXCdhFp0UadguYky5RlRhCBgiKjcS5dZs=",
+        "lastModified": 1794778237,
+        "narHash": "sha256-dio5UYOCb52684oPqPB2RdpECNbGaf1jyZI5Mu3KYkM=",
         "ref": "refs/heads/main",
-        "rev": "0499f985ab5a410fd154a8c16b07426f3de6c242",
-        "revCount": 6,
+        "rev": "5c90643d3a706c1ba08d2fd319624bda2b92417d",
+        "revCount": 10,
         "type": "git",
         "url": "ssh://git@github-tone-ieuan-net/dijitali/tone-ieuan-net"
       },
