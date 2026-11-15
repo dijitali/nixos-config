@@ -172,17 +172,17 @@ pkgs.testers.runNixOSTest {
 
       with subtest("tailnet-only site: private DNS, family-CA certificate, tailnet clients only"):
           server.wait_for_unit("coredns.service")
-          assert server.succeed("dig +short @${tailnetIp} o11y.int.ieuan.net A").strip() == "${tailnetIp}"
-          assert "NXDOMAIN" in server.succeed("dig @${tailnetIp} nope.int.ieuan.net A")
+          assert server.succeed("dig +short @${tailnetIp} o11y.int.jnkns.uk A").strip() == "${tailnetIp}"
+          assert "NXDOMAIN" in server.succeed("dig @${tailnetIp} nope.int.jnkns.uk A")
           # From a tailnet address, verified against the root alone.
           server.wait_until_succeeds(
-              "curl -sf --cacert ${tailnetCa}/root.crt --resolve o11y.int.ieuan.net:443:${tailnetIp}"
-              " https://o11y.int.ieuan.net/api/health",
+              "curl -sf --cacert ${tailnetCa}/root.crt --resolve o11y.int.jnkns.uk:443:${tailnetIp}"
+              " https://o11y.int.jnkns.uk/api/health",
               timeout=60,
           )
           # Anyone else reaching Caddy gets the connection dropped.
           client.fail(
-              f"curl -sk --max-time 10 --resolve o11y.int.ieuan.net:443:{server_ip} https://o11y.int.ieuan.net/api/health"
+              f"curl -sk --max-time 10 --resolve o11y.int.jnkns.uk:443:{server_ip} https://o11y.int.jnkns.uk/api/health"
           )
 
       with subtest("state on /persist survives a reboot"):

@@ -50,7 +50,7 @@
   };
 
   # Caddy's logs into Loki, viewed in Grafana (modules/observability) at
-  # https://o11y.int.ieuan.net/, a tailnet-only site (modules/web/tailnet.nix).
+  # https://o11y.int.jnkns.uk/, a tailnet-only site (modules/web/tailnet.nix).
   observability.enable = true;
 
   # iptone's backend, on loopback where its Caddy config proxies to.

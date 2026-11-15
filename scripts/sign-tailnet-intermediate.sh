@@ -15,7 +15,7 @@
 # Writes OUT_DIR/{root.crt,intermediate.crt,intermediate.key}, only once the
 # intermediate verifies against ROOT_CRT. The intermediate is limited so that
 # a leaked key is worth little:
-#   - name-constrained to ZONE (default int.ieuan.net) and its subdomains,
+#   - name-constrained to ZONE (default int.jnkns.uk) and its subdomains,
 #     with no IP-address certificates;
 #   - serverAuth only (an EKU on a CA constrains everything below it), so it
 #     can't mint client certificates that pass mTLS checks against the root;
@@ -29,7 +29,7 @@ if [ $# -lt 2 ]; then
   exit 64
 fi
 
-root_crt=$1 out=$2 zone=${3:-int.ieuan.net} days=${4:-730}
+root_crt=$1 out=$2 zone=${3:-int.jnkns.uk} days=${4:-730}
 
 # In a variable rather than a pipe straight into openssl, so a failed or
 # cancelled `op read` stops the script instead of signing with nothing.

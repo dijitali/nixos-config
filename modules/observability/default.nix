@@ -3,7 +3,7 @@
 # single-binary Loki on this host; Grafana queries Loki.
 #
 # Exposure: Loki, Alloy and Grafana all listen on localhost only. Grafana is
-# reached at https://<grafana.name>.<web.tailnet.zone>/ (o11y.int.ieuan.net),
+# reached at https://<grafana.name>.<web.tailnet.zone>/ (o11y.int.jnkns.uk),
 # a tailnet-only site: private DNS name, certificate from the family CA, and
 # Caddy refuses anything not from a tailnet address (modules/web/tailnet.nix).
 #

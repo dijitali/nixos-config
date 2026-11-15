@@ -163,23 +163,23 @@ status are structured metadata, so a query looks like
 `{job="caddy-access"} | host="www.ieuan.net" | status=~"5.."`.
 
 Loki, Alloy and Grafana listen on localhost only. Grafana, with Loki
-provisioned as its datasource, is at <https://o11y.int.ieuan.net/>, a tailnet
+provisioned as its datasource, is at <https://o11y.int.jnkns.uk/>, a tailnet
 service (below). Log in as `admin`/`admin` the first time and change the
 password straight away.
 
-### Tailnet services (`*.int.ieuan.net`)
+### Tailnet services (`*.int.jnkns.uk`)
 
 `modules/web/tailnet.nix` serves sites that exist only on the tailnet
 (`web.tailnet.sites`, e.g. `o11y` for Grafana), with nothing public:
 
-- **DNS.** CoreDNS answers for `int.ieuan.net` on `tailscale0` only, with the
+- **DNS.** CoreDNS answers for `int.jnkns.uk` on `tailscale0` only, with the
   server's tailnet addresses. vps-config's Tailscale config routes that zone
   to it (split DNS), so only tailnet devices resolve these names; the public
-  `ieuan.net` zone has no `int` records.
+  `jnkns.uk` zone has no `int` records.
 - **TLS.** Caddy issues the certificates from an intermediate of the Jenkins
   Family root CA, which our devices already trust. Private CAs don't log to
   Certificate Transparency, so the names never become public. The
-  intermediate is limited to `int.ieuan.net`, server certificates only, and
+  intermediate is limited to `int.jnkns.uk`, server certificates only, and
   can't create further CAs; the root key never touches the server.
 - **Access.** Caddy drops any request to these sites that doesn't come from a
   tailnet address, and Tailscale's ACL decides which devices get that far.

@@ -1,10 +1,10 @@
-# Services reachable only over the tailnet, at <name>.<zone> (int.ieuan.net):
+# Services reachable only over the tailnet, at <name>.<zone> (int.jnkns.uk):
 # private names, private certificates, nothing public.
 #
 #   DNS   CoreDNS answers for the zone on tailscale0 only, with this server's
 #         tailnet addresses. vps-config's Tailscale config routes the zone to
 #         it (split DNS), so only tailnet devices resolve these names; the
-#         public ieuan.net zone has no int.ieuan.net at all.
+#         public jnkns.uk zone has no int.jnkns.uk at all.
 #   TLS   Caddy issues each site's certificate from an intermediate of the
 #         family root CA (already trusted on our devices), so no name ever
 #         reaches a Certificate Transparency log. The root's key never leaves
@@ -74,7 +74,7 @@ in
   options.web.tailnet = {
     zone = lib.mkOption {
       type = lib.types.str;
-      default = "int.ieuan.net";
+      default = "int.jnkns.uk";
       description = "Private zone the sites are named in (must match the intermediate's name constraint).";
     };
 
@@ -140,6 +140,9 @@ in
     # Without the CA files Caddy can't load its config, which would take
     # every public site down with it. Refuse the switch (deploy or
     # auto-upgrade) instead, leaving the running generation in place.
+    # Likewise refuse an intermediate whose name constraint doesn't cover the
+    # zone (e.g. after changing `zone`): Caddy would issue certificates that
+    # every client rejects.
     system.preSwitchChecks.tailnetCa = ''
       for f in ${lib.escapeShellArgs credentials}; do
         if [ ! -s ${lib.escapeShellArg cfg.caDir}/"$f" ]; then
@@ -147,6 +150,11 @@ in
           exit 1
         fi
       done
+      if ! ${lib.getExe pkgs.openssl} x509 -in ${lib.escapeShellArg cfg.caDir}/intermediate.crt -noout -ext nameConstraints \
+          | grep -qxF ${lib.escapeShellArg "      DNS:${cfg.zone}"}; then
+        echo "web.tailnet: ${cfg.caDir}/intermediate.crt isn't constrained to ${cfg.zone}; re-issue it with scripts/sign-tailnet-intermediate.sh" >&2
+        exit 1
+      fi
     '';
 
     services.coredns = {
