@@ -23,6 +23,7 @@
     ../../modules/locale.nix
     ../../modules/nix.nix
     ../../modules/vuln-scan
+    ../../modules/observability
 
     inputs.tone-ieuan-net.nixosModules.default
   ];
@@ -47,6 +48,10 @@
       tone-ieuan-net
       ;
   };
+
+  # Caddy's logs into Loki, viewed in Grafana (modules/observability) at
+  # https://o11y.int.ieuan.net/, a tailnet-only site (modules/web/tailnet.nix).
+  observability.enable = true;
 
   # iptone's backend, on loopback where its Caddy config proxies to.
   services.iptone.enable = true;
@@ -87,6 +92,26 @@
     # to rebuild).
     "/var/lib/vuln-scan"
     "/var/cache/vuln-scan"
+    # Logs (modules/observability): Loki's chunks and index, Alloy's read
+    # positions in the access log, Grafana's database and secret key.
+    {
+      directory = "/var/lib/loki";
+      user = "loki";
+      group = "loki";
+      mode = "0700";
+    }
+    {
+      directory = "/var/lib/alloy";
+      user = "alloy";
+      group = "alloy";
+      mode = "0700";
+    }
+    {
+      directory = "/var/lib/grafana";
+      user = "grafana";
+      group = "grafana";
+      mode = "0700";
+    }
     # ieuan-net's pushed site content (site configs come from Nix).
     {
       directory = "/var/www";

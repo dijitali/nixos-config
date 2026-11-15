@@ -30,6 +30,8 @@ Flake-based NixOS + Home Manager configuration.
 │   ├── server.nix            # Headless baseline: SSH, networkd, firewall, Tailscale, sudo
 │   ├── impermanence.nix      # Wipe-on-boot root; state on a /persist Hetzner volume
 │   ├── web/sites.nix         # Caddy + site configs from the site repos (flake inputs)
+│   ├── web/tailnet.nix       # Tailnet-only sites: split DNS + family-CA certs
+│   ├── observability/        # Loki + Alloy + Grafana for Caddy's logs
 │   ├── locale.nix            # Time zone + locale
 │   ├── packages.nix          # System programs + environment.systemPackages
 │   └── nix.nix               # Nix daemon, GC, flake auto-upgrade
@@ -150,6 +152,59 @@ included; the next nightly auto-upgrade returns the server to `main`.
 prompt. The server also auto-upgrades from this flake on GitHub
 (`modules/nix.nix`), so pushing a new `flake.lock` updates it too.
 
+### Logs (Loki, Alloy, Grafana)
+
+Caddy logs every request to every site as JSON to `/var/log/caddy/access.log`.
+`modules/web/sites.nix` turns this on centrally by patching the adapted
+config, so sites' own `log` blocks are overridden. Alloy ships that file
+(job `caddy-access`) and Caddy's journal (job `caddy`) to a single-binary
+Loki on the server, kept for 90 days on `/persist`. Request host, method and
+status are structured metadata, so a query looks like
+`{job="caddy-access"} | host="www.ieuan.net" | status=~"5.."`.
+
+Loki, Alloy and Grafana listen on localhost only. Grafana, with Loki
+provisioned as its datasource, is at <https://o11y.int.ieuan.net/>, a tailnet
+service (below). Log in as `admin`/`admin` the first time and change the
+password straight away.
+
+### Tailnet services (`*.int.ieuan.net`)
+
+`modules/web/tailnet.nix` serves sites that exist only on the tailnet
+(`web.tailnet.sites`, e.g. `o11y` for Grafana), with nothing public:
+
+- **DNS.** CoreDNS answers for `int.ieuan.net` on `tailscale0` only, with the
+  server's tailnet addresses. vps-config's Tailscale config routes that zone
+  to it (split DNS), so only tailnet devices resolve these names; the public
+  `ieuan.net` zone has no `int` records.
+- **TLS.** Caddy issues the certificates from an intermediate of the Jenkins
+  Family root CA, which our devices already trust. Private CAs don't log to
+  Certificate Transparency, so the names never become public. The
+  intermediate is limited to `int.ieuan.net`, server certificates only, and
+  can't create further CAs; the root key never touches the server.
+- **Access.** Caddy drops any request to these sites that doesn't come from a
+  tailnet address, and Tailscale's ACL decides which devices get that far.
+
+The CA files live in `/nix/persist/secrets/tailnet-ca/`, outside this public
+repo. If they're missing, the switch is refused (`system.preSwitchChecks`),
+because Caddy couldn't load its config and every public site would go down.
+That applies to `make deploy` and the nightly auto-upgrade alike. Issue the
+intermediate and install it before the first deploy. The script reads the
+root key from 1Password (`op read`) and keeps it in memory only; pass its
+secret reference in `ROOT_KEY_REF`. The root certificate is in the jnkns-uk
+repo:
+
+```sh
+ROOT_KEY_REF='op://VAULT/ITEM/FIELD' \
+  scripts/sign-tailnet-intermediate.sh ../jnkns-uk/jenkins-family-root-ca-2026.crt out/   # valid 2 years
+ssh jenkosrv-fsn1-3 'sudo install -d -m 0700 /nix/persist/secrets/tailnet-ca'
+for f in root.crt intermediate.crt intermediate.key; do
+  ssh jenkosrv-fsn1-3 "sudo install -m 0400 -o root /dev/stdin /nix/persist/secrets/tailnet-ca/$f" < "out/$f"
+done
+```
+
+To renew, repeat that and run `sudo systemctl restart caddy`. A reload isn't
+enough, because systemd copies the files in only when Caddy starts.
+
 ### Vulnerability reports
 
 Every Monday the server scans what it is actually running and emails
@@ -180,6 +235,11 @@ server:
 - the firewall lets the client reach only SSH, HTTP and HTTPS
 - Caddy has a certificate for every site host in its running config, and each
   answers over HTTP
+- the access log reaches Loki through Alloy, and Grafana's Loki datasource
+  can query it
+- the tailnet-only site resolves through CoreDNS on (a stand-in) `tailscale0`
+  and verifies against the root CA. A non-tailnet client is dropped. A
+  throwaway CA, issued by the same script, stands in for the family one.
 - after a reboot of the tmpfs root, certificates and machine-id survive on
   `/persist`
 

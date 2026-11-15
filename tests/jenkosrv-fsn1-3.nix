@@ -1,13 +1,27 @@
 # NixOS VM test of jenkosrv-fsn1-3: boots the real host config (with the
 # Hetzner-, tailnet- and ACME-specific parts swapped out below) next to a
 # client machine. This file only checks the server itself: a clean boot, the
-# firewall, that Caddy serves every site host with a certificate, and that
-# state on /persist survives a reboot of the tmpfs root. How each site behaves
+# firewall, that Caddy serves every site host with a certificate, that its
+# access log reaches Loki and Grafana, and that state on /persist survives a
+# reboot of the tmpfs root. How each site behaves
 # is tested in that site's own repo.
 #
 #   nix build .#checks.x86_64-linux.jenkosrv-fsn1-3 -L   # or `make test-server`
 { inputs, pkgs }:
 
+let
+  # A throwaway root and its intermediate, issued by the same script as the
+  # real one, standing in for the family CA in /nix/persist/secrets.
+  tailnetCa = pkgs.runCommand "test-tailnet-ca" { nativeBuildInputs = [ pkgs.openssl ]; } ''
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+      -keyout root.key -out root.crt -days 30 -subj "/CN=Test Root" \
+      -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign,cRLSign
+    ROOT_KEY_FILE=root.key bash ${../scripts/sign-tailnet-intermediate.sh} root.crt $out
+  '';
+
+  # Stands in for tailscale0's address (Tailscale itself is off in the test).
+  tailnetIp = "100.100.10.1";
+in
 pkgs.testers.runNixOSTest {
   name = "jenkosrv-fsn1-3";
 
@@ -31,7 +45,8 @@ pkgs.testers.runNixOSTest {
       # here by serial).
       virtualisation = {
         diskImage = null;
-        memorySize = 2048;
+        # Loki, Alloy and Grafana on top of Caddy.
+        memorySize = 3072;
         emptyDiskImages = [
           {
             size = 512;
@@ -50,6 +65,17 @@ pkgs.testers.runNixOSTest {
       server.hetznerMetadataIPv6 = lib.mkForce false;
       services.tailscale.enable = lib.mkForce false;
       web.localCerts = true;
+      web.tailnet.caDir = "${tailnetCa}";
+      # tailscale0, as a dummy interface with a tailnet address.
+      systemd.network.netdevs."50-tailscale0".netdevConfig = {
+        Name = "tailscale0";
+        Kind = "dummy";
+      };
+      systemd.network.networks."50-tailscale0" = {
+        matchConfig.Name = "tailscale0";
+        address = [ "${tailnetIp}/32" ];
+      };
+      environment.systemPackages = [ pkgs.dig ];
       system.autoUpgrade.enable = lib.mkForce false;
       # The test framework configures the network on eth1; production's
       # catch-all DHCP network would claim it first.
@@ -99,7 +125,9 @@ pkgs.testers.runNixOSTest {
       with subtest("firewall: only SSH, HTTP and HTTPS reachable"):
           for port in (22, 80, 443):
               client.succeed(f"nc -z -w 5 {server_ip} {port}")
-          client.fail(f"nc -z -w 5 {server_ip} 2019")
+          # DNS (tailnet only), Caddy admin, Grafana, Loki HTTP/gRPC, Alloy.
+          for port in (53, 2019, 3000, 3100, 9096, 12345):
+              client.fail(f"nc -z -w 5 {server_ip} {port}")
 
       # Site hosts, from the config Caddy is running (its admin API, localhost
       # only), so this file needs no list of them.
@@ -121,6 +149,41 @@ pkgs.testers.runNixOSTest {
                   f"curl -s -o /dev/null -w '%{{http_code}}' --resolve {host}:80:{server_ip} http://{host}/"
               )
               assert int(code) < 500, f"http://{host}/: {code}"
+
+      with subtest("access log reaches Loki, and Grafana can query it"):
+          server.succeed("test \"$(stat -c %a:%G ${nodes.server.web.accessLog})\" = 640:caddy")
+          server.wait_for_unit("loki.service")
+          server.wait_for_unit("alloy.service")
+          server.wait_until_succeeds(
+              "curl -sfG localhost:3100/loki/api/v1/query_range"
+              " --data-urlencode 'query={job=\"caddy-access\"}' --data-urlencode since=1h"
+              " | grep -q 'handled request'",
+              timeout=120,
+          )
+          server.wait_for_unit("grafana.service")
+          server.wait_until_succeeds("curl -sf localhost:3000/api/health", timeout=60)
+          # Same query through Grafana's provisioned datasource (admin/admin
+          # until first login).
+          server.succeed(
+              "curl -sf -u admin:admin"
+              " localhost:3000/api/datasources/proxy/uid/loki/loki/api/v1/label/job/values"
+              " | grep -q caddy-access"
+          )
+
+      with subtest("tailnet-only site: private DNS, family-CA certificate, tailnet clients only"):
+          server.wait_for_unit("coredns.service")
+          assert server.succeed("dig +short @${tailnetIp} o11y.int.ieuan.net A").strip() == "${tailnetIp}"
+          assert "NXDOMAIN" in server.succeed("dig @${tailnetIp} nope.int.ieuan.net A")
+          # From a tailnet address, verified against the root alone.
+          server.wait_until_succeeds(
+              "curl -sf --cacert ${tailnetCa}/root.crt --resolve o11y.int.ieuan.net:443:${tailnetIp}"
+              " https://o11y.int.ieuan.net/api/health",
+              timeout=60,
+          )
+          # Anyone else reaching Caddy gets the connection dropped.
+          client.fail(
+              f"curl -sk --max-time 10 --resolve o11y.int.ieuan.net:443:{server_ip} https://o11y.int.ieuan.net/api/health"
+          )
 
       with subtest("state on /persist survives a reboot"):
           machine_id = server.succeed("cat /etc/machine-id")
