@@ -26,6 +26,16 @@ in
     };
   };
 
+  # Numtide's binary cache, so llm-agents packages (claude-desktop) are
+  # downloaded prebuilt rather than built locally. Key from the llm-agents.nix
+  # README / flake nixConfig.
+  nix.settings = {
+    extra-substituters = [ "https://cache.numtide.com" ];
+    extra-trusted-public-keys = [
+      "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+    ];
+  };
+
   nixpkgs.config.allowUnfree = true;
   nixpkgs.config.packageOverrides = pkgs: {
     xsaneGimp = pkgs.xsane.override { gimpSupport = true; };
@@ -55,6 +65,9 @@ in
     opentofu
     organicmaps
     pkgs-unstable.claude-code
+    # Claude Desktop Linux beta. Cowork (its VM mode) isn't set up: the
+    # package has no QEMU, and it would need vhost_vsock and the kvm group.
+    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
     pkgs-unstable.rapidraw
     powershell
     pre-commit

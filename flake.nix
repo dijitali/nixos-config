@@ -77,6 +77,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # Numtide's packaging of AI tools; used for Claude Desktop (the official
+    # Linux beta .deb, repackaged; see modules/packages.nix). Deliberately
+    # not following our nixpkgs: their binary cache only hits when the
+    # package is built against their own pinned nixpkgs.
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs =
