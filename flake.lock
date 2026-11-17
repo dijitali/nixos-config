@@ -213,11 +213,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794782523,
-        "narHash": "sha256-wp3t0WjcL9U08GRqgGZmWd7SM6MFLPx222YJkmrO8kw=",
+        "lastModified": 1794952477,
+        "narHash": "sha256-btCPZIasAkFyjuFnsztBVBGrlPY1InGJbtmctZi2W40=",
         "ref": "refs/heads/main",
-        "rev": "3080a0b07f0c7629da8b3ca3030a7afc3bbeba1a",
-        "revCount": 519,
+        "rev": "be09683f06904991323a28f1c13452710d3b1f32",
+        "revCount": 525,
         "type": "git",
         "url": "ssh://git@github-ieuan-net/dijitali/ieuan-net"
       },
@@ -312,11 +312,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1794949586,
-        "narHash": "sha256-yHN6vvE5+oAWkglJw2kSWbrkUDh9gme1tGVWdRkeir4=",
+        "lastModified": 1794950983,
+        "narHash": "sha256-rqNaV6RKsSAmNUb9RzxzY1bUildOqbz0YAM+sEWk9iw=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "11e9cf76cef161fdc597723caa955aaffb87f3a3",
+        "rev": "cd5d0317c352f872585251a83db8b9387b41c04d",
         "type": "github"
       },
       "original": {
