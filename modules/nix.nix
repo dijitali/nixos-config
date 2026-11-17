@@ -20,9 +20,14 @@
   # Auto-upgrade from the flake on GitHub. Because the flake is pinned by
   # flake.lock, upgrades only move when you run `nix flake update` and push;
   # this rebuilds against whatever is committed there.
+  #
+  # The repo is private, so it's fetched over SSH via the same per-repo host
+  # alias scheme as the private site inputs (see flake.nix): on the servers,
+  # root's `Match localuser root host github-*` block (modules/server.nix)
+  # maps github-nixos-config to its read-only deploy key.
   system.autoUpgrade = {
     enable = true;
-    flake = "github:dijitali/nixos-config";
+    flake = "git+ssh://git@github-nixos-config/dijitali/nixos-config";
     flags = [ "--refresh" ];
   };
 }

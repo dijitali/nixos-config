@@ -132,8 +132,9 @@ in
       execWheelOnly = true;
     };
 
-    # Private flake inputs are fetched over SSH via per-repo host aliases
-    # (git@github-<repo>, see flake.nix). For root (auto-upgrade), one block
+    # Private flake inputs, and this flake itself (auto-upgrade, modules/nix.nix),
+    # are fetched over SSH via per-repo host aliases (git@github-<repo>, see
+    # flake.nix). For root (auto-upgrade), one block
     # covers them all: `%n` is the alias as written, which names that repo's
     # read-only deploy key, installed by vps-config's OpenTofu. `localuser`
     # (not `user`, which matches the remote login, always `git`) keeps
