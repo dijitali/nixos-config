@@ -98,6 +98,20 @@ Auto-upgrade is enabled (`modules/nix.nix`) and rebuilds from the flake on
 GitHub. Because inputs are pinned by `flake.lock`, upgrades only move when you
 run `make update` and push the new lock file.
 
+The repo is private, so root fetches it over SSH with a read-only deploy key
+(`deployKeys.directory`, one key per repo alias). The servers' keys come from
+vps-config's OpenTofu. On the laptop, which auto-upgrades at 19:00 when on AC
+and online, and stages the result for the next boot rather than switching,
+create it once:
+
+```sh
+sudo install -d -m 700 /etc/ssh/deploy-keys
+sudo ssh-keygen -t ed25519 -N '' -C 'jenkonix-2 auto-upgrade' \
+  -f /etc/ssh/deploy-keys/github-nixos-config
+sudo cat /etc/ssh/deploy-keys/github-nixos-config.pub \
+  | gh repo deploy-key add - -R dijitali/nixos-config -t jenkonix-2
+```
+
 Renovate (`renovate.json`, run by `.github/workflows/renovate.yml`) opens
 those bumps as one weekly lock maintenance PR: `nix flake update` of every
 input, the site repos included, so whatever a site has merged (its own
