@@ -119,6 +119,26 @@
   # short window for picking an older generation instead of the 5 s default.
   boot.loader.timeout = 1;
 
+  # Let the daily auto-upgrade (modules/nix.nix, 04:40) reboot when it's
+  # needed. nixpkgs' module builds the new generation with `nixos-rebuild boot`,
+  # then compares the kernel, kernel modules and initrd to the booted system.
+  # If they match it just switches, as before; if they differ it reboots
+  # within a minute, so kernel fixes are applied instead of waiting for a
+  # manual reboot. That is whenever the kernel or initrd changes, which on
+  # the 6.18 LTS kernel is roughly weekly after a nixpkgs lock bump. The
+  # window keeps a catch-up run (the timer is Persistent, so a run missed
+  # while the server was down fires right after boot) from rebooting the
+  # server mid-day. Outside the window a kernel change is left
+  # staged for the next boot and nothing is switched until the next 04:40 run.
+  # The window bounds are exclusive and must contain 04:40.
+  system.autoUpgrade = {
+    allowReboot = true;
+    rebootWindow = {
+      lower = "04:00";
+      upper = "06:00";
+    };
+  };
+
   # This value determines the NixOS release from which the default settings
   # for stateful data were taken. Do not change without reading the docs.
   system.stateVersion = "26.05";

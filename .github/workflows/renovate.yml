@@ -1,4 +1,4 @@
-# Renovate for this repo: its weekly lock update (`nix flake update` of every
+# Renovate for this repo: its daily lock update (`nix flake update` of every
 # input) and nixpkgs channel jumps; renovate.json says which and when.
 #
 # Runs with the job's GITHUB_TOKEN, so it can only open PRs here. Needs
@@ -23,17 +23,26 @@
 # Keep the triggers to schedule and workflow_dispatch: never a
 # pull_request_target, which would hand the secret to code from a fork.
 #
-# The second job tests Renovate's weekly lock update (the server's NixOS VM
-# test, plus an evaluation of the laptop) and reports it as a commit status,
-# which renovate.json's automerge waits for: Renovate merges the PR on a later
-# run once it is green, and the nightly auto-upgrade deploys it. It runs here
-# because GitHub starts no workflows for PRs opened with GITHUB_TOKEN.
+# The second job tests Renovate's lock update (the server's NixOS VM test,
+# plus an evaluation of the laptop) and reports it as a commit status, which
+# renovate.json's automerge waits for. It runs here because GitHub starts no
+# workflows for PRs opened with GITHUB_TOKEN. When the test passes, the third
+# job dispatches this workflow again so Renovate merges the PR within minutes
+# rather than at the next cron run (workflow_dispatch is one of the events
+# GITHUB_TOKEN may start). The 04:40 auto-upgrade then deploys it.
+#
+# Timeline: the 00:17 UTC run (01:17 in summer) opens the PR inside the
+# "before 4am" window, the test takes well under an hour, the dispatched run
+# merges it, all before 04:40. Only that one PR is ever tested (branch
+# renovate/lock-file-maintenance), so the dispatch needs no further check
+# that the PR came from Renovate.
 name: Renovate
 
 on:
   schedule:
-    # Every six hours: scheduled runs often start hours late, and this keeps
-    # a run inside renovate.json's Monday window.
+    # Every six hours: scheduled runs often start late, and this keeps a run
+    # inside renovate.json's daily window (before 4am Europe/London); the
+    # 00:17 UTC one opens the PR and the others merge or retry.
     - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
@@ -98,6 +107,8 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CONTEXT: test-server
@@ -180,3 +191,27 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/${{ steps.pr.outputs.sha }}" \
             -f state="$STATE" -f context="$CONTEXT" -f description="Server VM test and laptop evaluation: $STATE" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Note that the test passed
+        id: passed
+        if: steps.pr.outputs.sha
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+
+  merge-lock-maintenance:
+    # Only runs when the test above ran and passed (a skipped or failed test
+    # leaves the output empty). The next run finds the commit already has a
+    # result, so this can't loop.
+    needs: test-lock-maintenance
+    if: needs.test-lock-maintenance.outputs.passed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Run Renovate again to merge it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Queued behind this run by the concurrency group, then started. No
+        # --ref: gh dispatches on the default branch, and a schedule event's
+        # payload has no `repository` to read it from.
+        run: gh workflow run renovate.yml -R "$GITHUB_REPOSITORY"
