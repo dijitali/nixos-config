@@ -211,6 +211,7 @@ jobs:
       - name: Run Renovate again to merge it
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REF: ${{ github.event.repository.default_branch }}
-        # Queued behind this run by the concurrency group, then started.
-        run: gh workflow run renovate.yml -R "$GITHUB_REPOSITORY" --ref "$REF"
+        # Queued behind this run by the concurrency group, then started. No
+        # --ref: gh dispatches on the default branch, and a schedule event's
+        # payload has no `repository` to read it from.
+        run: gh workflow run renovate.yml -R "$GITHUB_REPOSITORY"
