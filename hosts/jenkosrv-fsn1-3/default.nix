@@ -124,9 +124,11 @@
   # then compares the kernel, kernel modules and initrd to the booted system.
   # If they match it just switches, as before; if they differ it reboots
   # within a minute, so kernel fixes are applied instead of waiting for a
-  # manual reboot. The window keeps a catch-up run (the timer is Persistent,
-  # so a run missed while the server was down fires right after boot) from
-  # rebooting the server mid-day. Outside the window a kernel change is left
+  # manual reboot. That is whenever the kernel or initrd changes, which on
+  # the 6.18 LTS kernel is roughly weekly after a nixpkgs lock bump. The
+  # window keeps a catch-up run (the timer is Persistent, so a run missed
+  # while the server was down fires right after boot) from rebooting the
+  # server mid-day. Outside the window a kernel change is left
   # staged for the next boot and nothing is switched until the next 04:40 run.
   # The window bounds are exclusive and must contain 04:40.
   system.autoUpgrade = {

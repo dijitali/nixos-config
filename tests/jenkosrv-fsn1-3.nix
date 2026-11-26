@@ -134,6 +134,10 @@ pkgs.testers.runNixOSTest {
               return server.succeed(f"systemctl show -P {name} vuln-scan.service").strip()
           assert prop("MemoryHigh") == str(1536 * 2**20), prop("MemoryHigh")
           assert prop("MemoryMax") == str(2560 * 2**20), prop("MemoryMax")
+          assert prop("MemorySwapMax") == str(512 * 2**20), prop("MemorySwapMax")
+          for key, val in (("vm.swappiness", "180"), ("vm.page-cluster", "0")):
+              got = server.succeed(f"sysctl -n {key}").strip()
+              assert got == val, f"{key}={got}"
           assert prop("OOMScoreAdjust") == "500", prop("OOMScoreAdjust")
           # systemd reports the policy as its number: 5 is SCHED_IDLE.
           assert prop("CPUSchedulingPolicy") == "5", prop("CPUSchedulingPolicy")

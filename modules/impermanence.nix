@@ -11,13 +11,7 @@
 #                 the volume is reattached.
 #
 # Hosts add their own state under environment.persistence."/persist".
-{
-  config,
-  inputs,
-  lib,
-  pkgs,
-  ...
-}:
+{ inputs, ... }:
 
 {
   imports = [ inputs.impermanence.nixosModules.impermanence ];
@@ -51,21 +45,6 @@
   # the binary cache) would run out of space. Build on the /nix disk instead.
   nix.settings.build-dir = "/nix/var/nix/builds";
   systemd.tmpfiles.rules = [ "d /nix/var/nix/builds 0755 root root -" ];
-
-  # The auto-upgrade fetches flake inputs as root, and Nix keeps a bare git
-  # repo per input URL under /root/.cache/nix/gitv3 that each fetch adds to and
-  # nothing prunes (nix.gc only collects the store). It sits on the root tmpfs,
-  # so over a long uptime it would eventually fill `/`. It is purely a cache:
-  # clear it, whole, before an upgrade once it passes a cap, and the upgrade
-  # re-fetches what it needs. Whole rather than age-based (tmpfiles), because
-  # deleting individual old pack files would leave the git repos corrupt.
-  systemd.services.nixos-upgrade.preStart = lib.mkIf config.system.autoUpgrade.enable ''
-    cache=/root/.cache/nix
-    if [ -d "$cache" ] && [ "$(${pkgs.coreutils}/bin/du -sm "$cache" | ${pkgs.coreutils}/bin/cut -f1)" -gt 200 ]; then
-      echo "Clearing $cache (over 200 MiB)"
-      ${pkgs.coreutils}/bin/rm -rf "$cache"
-    fi
-  '';
 
   environment.persistence."/persist" = {
     # Keep the bind mounts out of `mount`/`df` noise.

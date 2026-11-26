@@ -157,20 +157,22 @@ in
         PrivateTmp = true;
         PrivateDevices = true;
         NoNewPrivileges = true;
-        Nice = 19;
         CPUSchedulingPolicy = "idle";
         IOSchedulingClass = "idle";
         # vulnix's NVD cache rebuild has peaked at 2.8 GB (page cache included)
         # on a 3.7 GB server, enough to have the kernel OOM-kill Caddy. Above
         # MemoryHigh the scan is throttled and its memory reclaimed (page cache
         # first, then swapped to zram, modules/server.nix), so a rebuild is
-        # slower but still finishes; MemoryMax is the hard stop, leaving over
-        # 1 GB for everything else. Hitting it kills vulnix inside this unit
-        # only, and the failure is mailed (onFailure, or the report says
-        # vulnix couldn't run). The positive OOM score makes the scan the
+        # slower but still finishes; MemoryMax is the hard stop. zram's
+        # compressed pages are not charged to this cgroup, so MemorySwapMax
+        # caps what the scan may push into zram (at ~3:1 that is under 200 MB
+        # of RAM), keeping about 1 GB for everything else. Hitting MemoryMax
+        # kills vulnix inside this unit only, and the failure is mailed
+        # (onFailure, or the report says vulnix couldn't run). The positive OOM score makes the scan the
         # first choice if the whole machine runs out anyway.
         MemoryHigh = "1536M";
         MemoryMax = "2560M";
+        MemorySwapMax = "512M";
         OOMScoreAdjust = 500;
       };
     };
