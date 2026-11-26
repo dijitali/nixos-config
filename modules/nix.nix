@@ -25,9 +25,16 @@
   # alias scheme as the private site inputs (see flake.nix): on the servers,
   # root's `Match localuser root host github-*` block (modules/server.nix)
   # maps github-nixos-config to its read-only deploy key.
+  #
+  # With `flake` set, nixpkgs' module already passes `--refresh` (re-fetch the
+  # flake rather than trusting Nix's cached copy), so no extra flags are needed.
   system.autoUpgrade = {
     enable = true;
     flake = "git+ssh://git@github-nixos-config/dijitali/nixos-config";
-    flags = [ "--refresh" ];
+    # `upgrade` (default true) adds `--upgrade`, which tells nixos-rebuild to
+    # run `nix-channel --update` first. A flake build doesn't use channels, so
+    # the flag does nothing here except log two warnings each run; versions
+    # move only via flake.lock commits.
+    upgrade = false;
   };
 }
