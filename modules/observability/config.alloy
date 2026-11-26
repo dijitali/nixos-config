@@ -1,0 +1,68 @@
+// Caddy logs to Loki (see default.nix). @accessLog@ and @lokiPush@ are filled
+// in by Nix.
+
+logging {
+  level = "warn"
+}
+
+loki.write "local" {
+  endpoint {
+    url = "@lokiPush@"
+  }
+}
+
+// Access log: one JSON object per request, for every site. Only the live file:
+// Caddy's rolled copies (access-<time>.log) were already read before rolling.
+loki.source.file "caddy_access" {
+  targets = [
+    {"__path__" = "@accessLog@", "job" = "caddy-access", "service_name" = "caddy"},
+  ]
+  forward_to = [loki.process.caddy_access.receiver]
+}
+
+loki.process "caddy_access" {
+  stage.json {
+    expressions = {
+      ts     = "ts",
+      host   = "request.host",
+      method = "request.method",
+      status = "status",
+    }
+  }
+
+  // Caddy's `ts` is Unix seconds with a fraction; keep the request's time
+  // rather than the time Alloy read the line.
+  stage.timestamp {
+    source = "ts"
+    format = "Unix"
+  }
+
+  // Structured metadata, not labels: Host is whatever the client sent, so as
+  // a label it would mint a stream per scanner's made-up hostname.
+  stage.structured_metadata {
+    values = {
+      host   = "",
+      method = "",
+      status = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// Caddy's own logs (startup, TLS/ACME, errors), from its journal.
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "caddy" {
+  matches       = "_SYSTEMD_UNIT=caddy.service"
+  relabel_rules = loki.relabel.journal.rules
+  labels        = {"job" = "caddy", "service_name" = "caddy"}
+  forward_to    = [loki.write.local.receiver]
+}
