@@ -30,8 +30,7 @@ let
   );
 
   # The admin endpoint stays at its localhost-only default: the unit's reload
-  # (on config change, and any `systemctl reload caddy` after pushing content)
-  # goes through it.
+  # on config change goes through it.
   caddyfile = pkgs.writeText "Caddyfile" ''
     {
       # ACME account email, for certificate expiry/problem notices.

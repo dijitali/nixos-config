@@ -164,7 +164,7 @@ in
 
     # Key-only SSH and no other way in, so wheel does not need a password for
     # sudo. This is what lets `nixos-rebuild --target-host … --use-remote-sudo`
-    # and ieuan-net's `sudo systemctl reload caddy` run non-interactively.
+    # run non-interactively.
     security.sudo = {
       wheelNeedsPassword = false;
       execWheelOnly = true;
