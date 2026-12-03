@@ -37,8 +37,11 @@
     # per repo (modules/server.nix).
     ieuan-net = {
       url = "git+ssh://git@github-ieuan-net/dijitali/ieuan-net";
-      # Its flake also has a dev shell; reuse this flake's nixpkgs for it.
-      inputs.nixpkgs.follows = "nixpkgs";
+      # Not following our nixpkgs: its caddyConfig serves a site it builds
+      # (Hugo and all), and that should be the build its own lock was tested
+      # with, not one against this flake's release channel. Its runtime
+      # closure is just static files, so the second nixpkgs only costs
+      # evaluation and the build itself.
       inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     ieuan-co-uk.url = "git+ssh://git@github-ieuan-co-uk/dijitali/ieuan-co-uk";
