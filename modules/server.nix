@@ -35,6 +35,44 @@ in
   };
 
   config = {
+    # Cloud servers here have a few GB of RAM and no swap partition, so one
+    # memory-hungry job (e.g. the weekly vuln-scan) could have the kernel
+    # OOM-kill a service. Compressed swap in RAM gives the kernel somewhere to
+    # put cold and throttled pages first. 50% (the default, stated here
+    # because it was chosen) is the uncompressed size: at zstd's typical ~3:1
+    # it uses at most about a sixth of RAM when full, and nothing when empty.
+    zramSwap = {
+      enable = true;
+      memoryPercent = 50;
+    };
+    # Standard zram tuning (Fedora, Arch wiki): with swap in RAM, swapping a
+    # cold anonymous page is cheaper than dropping page cache, so favour it
+    # (>100 is valid with swap this fast); page-cluster 0 turns off swap
+    # readahead, which only helps on spinning disks.
+    boot.kernel.sysctl = {
+      "vm.swappiness" = 180;
+      "vm.page-cluster" = 0;
+    };
+
+    # If memory still runs out, the kernel kills the process with the highest
+    # OOM score. Bias it away from what keeps the server reachable and
+    # serving: SSH and Tailscale (the ways in without Hetzner's web console)
+    # and Caddy when this server runs it. Batch jobs raise their own score
+    # instead (modules/vuln-scan).
+    # sshd's -500 is inherited by SSH sessions (OpenSSH restores the score it
+    # started with in its children), so interactive shells and manual rebuilds
+    # are shielded too; accepted trade-off, as it keeps admin work alive.
+    # Each is conditional so a disabled service doesn't get an empty stub unit.
+    systemd.services.sshd = lib.mkIf config.services.openssh.enable {
+      serviceConfig.OOMScoreAdjust = -500;
+    };
+    systemd.services.tailscaled = lib.mkIf config.services.tailscale.enable {
+      serviceConfig.OOMScoreAdjust = -500;
+    };
+    systemd.services.caddy = lib.mkIf config.services.caddy.enable {
+      serviceConfig.OOMScoreAdjust = -500;
+    };
+
     # Only SSH is reachable on the public interface; services that need more
     # (e.g. the web server) open their own ports.
     networking = {

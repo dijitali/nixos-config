@@ -1,8 +1,9 @@
 # NixOS VM test of jenkosrv-fsn1-3: boots the real host config (with the
 # Hetzner-, tailnet- and ACME-specific parts swapped out below) next to a
 # client machine. This file only checks the server itself: a clean boot, the
-# firewall, that Caddy serves every site host with a certificate, and that
-# state on /persist survives a reboot of the tmpfs root. How each site behaves
+# firewall, that Caddy serves every site host with a certificate, the
+# memory-pressure and auto-upgrade settings, and that state on /persist
+# survives a reboot of the tmpfs root. How each site behaves
 # is tested in that site's own repo.
 #
 #   nix build .#checks.x86_64-linux.jenkosrv-fsn1-3 -L   # or `make test-server`
@@ -50,7 +51,9 @@ pkgs.testers.runNixOSTest {
       server.hetznerMetadataIPv6 = lib.mkForce false;
       services.tailscale.enable = lib.mkForce false;
       web.localCerts = true;
-      system.autoUpgrade.enable = lib.mkForce false;
+      # Keep the auto-upgrade unit so its script and hooks can be checked, but
+      # never let it run: it fetches from GitHub.
+      systemd.timers.nixos-upgrade.enable = lib.mkForce false;
       # The test framework configures the network on eth1; production's
       # catch-all DHCP network would claim it first.
       systemd.network.networks."10-wan".enable = false;
@@ -121,6 +124,48 @@ pkgs.testers.runNixOSTest {
                   f"curl -s -o /dev/null -w '%{{http_code}}' --resolve {host}:80:{server_ip} http://{host}/"
               )
               assert int(code) < 500, f"http://{host}/: {code}"
+
+      with subtest("memory pressure: zram swap, protected services, bounded scan"):
+          server.wait_until_succeeds("swapon --show=NAME --noheadings | grep -q zram")
+          for unit in ("caddy", "sshd"):
+              score = server.succeed(f"systemctl show -P OOMScoreAdjust {unit}.service").strip()
+              assert score == "-500", f"{unit}: OOMScoreAdjust={score}"
+          def prop(name):
+              return server.succeed(f"systemctl show -P {name} vuln-scan.service").strip()
+          assert prop("MemoryHigh") == str(1536 * 2**20), prop("MemoryHigh")
+          assert prop("MemoryMax") == str(2560 * 2**20), prop("MemoryMax")
+          assert prop("MemorySwapMax") == str(512 * 2**20), prop("MemorySwapMax")
+          for key, val in (("vm.swappiness", "180"), ("vm.page-cluster", "0")):
+              got = server.succeed(f"sysctl -n {key}").strip()
+              assert got == val, f"{key}={got}"
+          assert prop("OOMScoreAdjust") == "500", prop("OOMScoreAdjust")
+          # systemd reports the policy as its number: 5 is SCHED_IDLE.
+          assert prop("CPUSchedulingPolicy") == "5", prop("CPUSchedulingPolicy")
+
+      with subtest("auto-upgrade may reboot inside its window, without --upgrade"):
+          script = server.succeed(
+              "cat $(systemctl show -P ExecStart nixos-upgrade.service"
+              " | grep -o '/nix/store/[^ ;]*nixos-upgrade-start' | head -1)"
+          )
+          assert "nixos-rebuild boot" in script, script
+          assert "shutdown -r +1" in script, script
+          assert 'lower="04:00"' in script and 'upper="06:00"' in script, script
+          assert "--upgrade" not in script, script
+
+      with subtest("auto-upgrade clears an oversized nix cache first"):
+          pre = server.succeed(
+              "systemctl show -P ExecStartPre nixos-upgrade.service"
+              " | grep -o 'path=[^ ;]*' | head -1 | cut -d= -f2"
+          ).strip()
+          assert pre, "nixos-upgrade has no ExecStartPre"
+          # Under the 200 MiB cap: left alone.
+          server.succeed("mkdir -p /root/.cache/nix/gitv3/repo && head -c 10M /dev/zero > /root/.cache/nix/gitv3/repo/pack")
+          server.succeed(pre)
+          server.succeed("test -f /root/.cache/nix/gitv3/repo/pack")
+          # Over it: cleared whole.
+          server.succeed("head -c 210M /dev/zero > /root/.cache/nix/gitv3/repo/big")
+          server.succeed(pre)
+          server.fail("test -e /root/.cache/nix")
 
       with subtest("state on /persist survives a reboot"):
           machine_id = server.succeed("cat /etc/machine-id")
