@@ -142,6 +142,10 @@ pkgs.testers.runNixOSTest {
           # systemd reports the policy as its number: 5 is SCHED_IDLE.
           assert prop("CPUSchedulingPolicy") == "5", prop("CPUSchedulingPolicy")
 
+      with subtest("kTLS module cannot be loaded (Dirty Wrap mitigation)"):
+          server.fail("modprobe tls")
+          server.fail("grep -qw '^tls' /proc/modules")
+
       with subtest("auto-upgrade may reboot inside its window, without --upgrade"):
           script = server.succeed(
               "cat $(systemctl show -P ExecStart nixos-upgrade.service"
