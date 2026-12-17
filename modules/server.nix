@@ -54,13 +54,8 @@ in
       "vm.page-cluster" = 0;
     };
 
-    # Dirty Wrap (CVE-2026-145930): a kTLS bug that lets an unprivileged local
-    # user write into the page cache of any file they can read (e.g. patch
-    # /bin/su in memory to get root). It needs the `tls` module. Kernels from
-    # 6.18.68 have the fix. Nothing here uses kernel TLS: Caddy and Tailscale
-    # do TLS in user space, and there is no bonding, which loads `tls` too. So
-    # refuse to load it at all, which leaves the bug unreachable on any
-    # kernel. Remove this only if something needs kTLS or bonding.
+    # Block the kernel TLS module (unused here) against local root bugs such as
+    # Dirty Wrap (CVE-2026-145930).
     boot.extraModprobeConfig = ''
       install tls ${pkgs.coreutils}/bin/false
     '';
