@@ -208,11 +208,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795596062,
-        "narHash": "sha256-1vE6hk98/Qzu9ijm7GBTLxtFU8BC+18d8rcCydMf0y8=",
+        "lastModified": 1797497662,
+        "narHash": "sha256-NFsF7o+1wJX+bBxKFGUctfEvBaDyg9M/RoESb0vUocA=",
         "ref": "refs/heads/main",
-        "rev": "589a2a42b32793ec51b6b756700e1f66df4cb266",
-        "revCount": 533,
+        "rev": "99bb2f2ca0d4e3e1683553b3418c58aabd18211e",
+        "revCount": 539,
         "type": "git",
         "url": "ssh://git@github-ieuan-net/dijitali/ieuan-net"
       },
