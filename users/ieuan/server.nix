@@ -17,6 +17,8 @@
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICd3qvLJCEGwvZLWl5dUXI/WAV9a7DDTYa+NlDA9Yjeo hi@ieuan.net"
       "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIEo+YmeZF08PM0Ojvt6hIUgkaxzHrdc7GUZS+UpEuoxvAAAABHNzaDo= hi@ieuan.net (yka)"
       "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIDlEPzSf59qfPwZRF5r5RzZ33DJR69U9xMyvu3yJrEcFAAAABHNzaDo= hi@ieuan.net (ykC)"
+      # Phone (Nix-on-Droid), over Tailscale: it can't use the YubiKeys.
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMAgneP+HPNw2xHIDrk6nY+VoT81q/Hc/Pvfmw0Wx9RU hi@ieuan.net (droid)"
     ];
   };
 
