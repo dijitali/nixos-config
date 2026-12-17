@@ -71,6 +71,18 @@ pkgs.testers.runNixOSTest {
     { nodes, ... }:
     let
       sites = nodes.server.web.sites;
+      # Fails unless setting TCP_ULP "tls" on a connected socket is refused
+      # with ENOENT (no such ULP, as the module couldn't load).
+      tcpUlpTls = pkgs.writeText "tcp-ulp-tls.py" ''
+        import errno, socket
+        s = socket.create_connection(("127.0.0.1", 22))
+        try:
+            s.setsockopt(socket.IPPROTO_TCP, 31, b"tls")  # TCP_ULP
+        except OSError as e:
+            assert e.errno == errno.ENOENT, e
+        else:
+            raise SystemExit("TCP_ULP tls was accepted")
+      '';
     in
     ''
       import json
@@ -141,6 +153,18 @@ pkgs.testers.runNixOSTest {
           assert prop("OOMScoreAdjust") == "500", prop("OOMScoreAdjust")
           # systemd reports the policy as its number: 5 is SCHED_IDLE.
           assert prop("CPUSchedulingPolicy") == "5", prop("CPUSchedulingPolicy")
+
+      with subtest("kTLS module cannot be loaded (Dirty Wrap mitigation)"):
+          # The module exists, so only the install rule can be what stops it,
+          # for its name and for the alias the kernel asks for.
+          server.succeed("modinfo -F filename tls")
+          for name in ["tls", "tcp-ulp-tls"]:
+              server.succeed(f"modprobe -n -v {name} | grep -q 'install .*/false'")
+              server.fail(f"modprobe {name}")
+          # The exploit's route: TCP_ULP "tls" makes the kernel autoload
+          # tcp-ulp-tls. Run as root, as unprivileged callers can't autoload.
+          server.succeed("${pkgs.python3.interpreter} ${tcpUlpTls}")
+          server.fail("grep -qw '^tls' /proc/modules")
 
       with subtest("auto-upgrade may reboot inside its window, without --upgrade"):
           script = server.succeed(

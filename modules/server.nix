@@ -54,6 +54,12 @@ in
       "vm.page-cluster" = 0;
     };
 
+    # Block the kernel TLS module (unused here) against local root bugs such as
+    # Dirty Wrap (CVE-2026-145930).
+    boot.extraModprobeConfig = ''
+      install tls ${pkgs.coreutils}/bin/false
+    '';
+
     # If memory still runs out, the kernel kills the process with the highest
     # OOM score. Bias it away from what keeps the server reachable and
     # serving: SSH and Tailscale (the ways in without Hetzner's web console)
