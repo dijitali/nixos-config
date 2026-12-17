@@ -56,8 +56,8 @@ permissions:
   pull-requests: write
   issues: write
   # Renovate reads a branch's commit statuses and check runs (for automerge
-  # and to decide whether to update an open PR). A private repo's are only
-  # readable with these.
+  # and to decide whether to update an open PR). The repo is public, so they
+  # are readable without these; they're kept in case it goes private again.
   statuses: read
   checks: read
 
