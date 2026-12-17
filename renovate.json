@@ -17,9 +17,8 @@
   },
   "lockFileMaintenance": {
     "enabled": true,
-    "description": "Renovate's nix manager refreshes a branch- or tag-tracking input only through a whole-lock `nix flake update` (per-input PRs need a rev pinned in flake.nix). The private site inputs are fetched through the git insteadOf rules in .github/workflows/renovate.yml. Automerge waits for the test-server status from .github/workflows/renovate.yml; platformAutomerge is off because GitHub's own auto-merge, with no required checks, would merge straight away. The schedule is daily and ends at 4am Europe/London (the top-level timezone) so the PR opened by the workflow's first run after midnight UTC can be tested and merged before the server's 04:40 auto-upgrade. automergeSchedule is explicit because merging must not wait for the next window.",
-    "schedule": ["before 4am"],
-    "automergeSchedule": ["at any time"],
+    "description": "Renovate's nix manager refreshes a branch- or tag-tracking input only through a whole-lock `nix flake update` (per-input PRs need a rev pinned in flake.nix). The private site inputs are fetched through the git insteadOf rules in .github/workflows/renovate.yml. Automerge waits for the test-server status from .github/workflows/renovate.yml; platformAutomerge is off because GitHub's own auto-merge, with no required checks, would merge straight away. No time window: GitHub starts scheduled runs late or skips them, so a window of a few hours could go a week without a run, delaying security fixes. Whatever merges is deployed by the server's next 04:40 auto-upgrade.",
+    "schedule": ["at any time"],
     "automerge": true,
     "automergeType": "pr",
     "platformAutomerge": false,

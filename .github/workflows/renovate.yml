@@ -31,18 +31,18 @@
 # rather than at the next cron run (workflow_dispatch is one of the events
 # GITHUB_TOKEN may start). The 04:40 auto-upgrade then deploys it.
 #
-# Timeline: the 00:17 UTC run (01:17 in summer) opens the PR inside the
-# "before 4am" window, the test takes well under an hour, the dispatched run
-# merges it, all before 04:40. Only that one PR is ever tested (branch
+# Timeline: any run may open the PR (renovate.json sets no time window, as
+# GitHub starts scheduled runs late or not at all), the test takes well under
+# an hour, the dispatched run merges it, and the next 04:40 auto-upgrade
+# deploys it. Only that one PR is ever tested (branch
 # renovate/lock-file-maintenance), so the dispatch needs no further check
 # that the PR came from Renovate.
 name: Renovate
 
 on:
   schedule:
-    # Every six hours: scheduled runs often start late, and this keeps a run
-    # inside renovate.json's daily window (before 4am Europe/London); the
-    # 00:17 UTC one opens the PR and the others merge or retry.
+    # Every six hours. GitHub often starts these hours late or skips them
+    # (in practice about one or two runs a day).
     - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
@@ -56,8 +56,8 @@ permissions:
   pull-requests: write
   issues: write
   # Renovate reads a branch's commit statuses and check runs (for automerge
-  # and to decide whether to update an open PR). A private repo's are only
-  # readable with these.
+  # and to decide whether to update an open PR). The repo is public, so they
+  # are readable without these; they're kept in case it goes private again.
   statuses: read
   checks: read
 
