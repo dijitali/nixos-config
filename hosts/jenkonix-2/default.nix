@@ -4,7 +4,7 @@
 # host-specific bits (hostname, disk encryption, state version). Everything
 # reusable lives under ../../modules; only things genuinely unique to this
 # machine belong here.
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 
 {
   imports = [
@@ -46,6 +46,29 @@
   # can find the hibernation image before mounting root. Used by the battery
   # protection in ../../modules/power.nix.
   boot.resumeDevice = "/dev/mapper/luks-58f3676b-64b0-4165-88f1-366ef142fbcf";
+
+  # Auto-upgrade (../../modules/nix.nix) is tuned for always-on servers. On a
+  # laptop that's off at 04:40, a persistent timer fires the missed run at
+  # boot: before the network is up, so the flake fetch falls back to a stale
+  # cached rev, and it then switches the live system while Plasma is starting
+  # (KWin crash-looped at the login screen on 2026-11-18). So run in the
+  # evening when the laptop is likely on, skip missed runs, and only stage new
+  # generations for the next reboot instead of switching. Root fetches the
+  # repo with a read-only deploy key at
+  # /etc/ssh/deploy-keys/github-nixos-config (see README).
+  system.autoUpgrade = {
+    dates = "19:00";
+    persistent = false;
+    operation = "boot";
+  };
+
+  systemd.services.nixos-upgrade = {
+    # A full rebuild is heavy; leave it for when we're plugged in.
+    unitConfig.ConditionACPower = true;
+    # Skip (rather than fail) when GitHub is unreachable, so an offline run
+    # can't build from a stale cached flake and stage an older generation.
+    serviceConfig.ExecCondition = "${pkgs.iputils}/bin/ping -c1 -W5 github.com";
+  };
 
   # This value determines the NixOS release from which the default settings
   # for stateful data were taken. Do not change without reading the docs.
