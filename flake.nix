@@ -53,6 +53,11 @@
       inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     };
 
+    # Builds the site as well as its Caddy config, so (unlike the others) its
+    # nixpkgs doesn't follow ours: the site is built with the Hugo it was
+    # tested with, and a bump here doesn't rebuild it.
+    edgj-co-uk.url = "git+ssh://git@github-edgj-co-uk/dijitali/edgj-co-uk";
+
     # Wipe-on-boot root for the cloud servers (modules/impermanence.nix). No
     # release tags upstream; the commit is pinned in flake.lock.
     impermanence = {

@@ -84,7 +84,7 @@ jobs:
           RENOVATE_ALLOWED_COMMANDS: '["^scripts/update-caddy-hash\\.sh$"]'
           RENOVATE_CUSTOM_ENV_VARIABLES: >-
             {
-            "GIT_CONFIG_COUNT": "6",
+            "GIT_CONFIG_COUNT": "7",
             "GIT_CONFIG_KEY_0": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/ieuan-net.insteadOf",
             "GIT_CONFIG_VALUE_0": "ssh://git@github-ieuan-net/dijitali/ieuan-net",
             "GIT_CONFIG_KEY_1": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/ieuan-co-uk.insteadOf",
@@ -96,7 +96,9 @@ jobs:
             "GIT_CONFIG_KEY_4": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/jnkns-uk.insteadOf",
             "GIT_CONFIG_VALUE_4": "ssh://git@github-jnkns-uk/dijitali/jnkns-uk",
             "GIT_CONFIG_KEY_5": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/tone-ieuan-net.insteadOf",
-            "GIT_CONFIG_VALUE_5": "ssh://git@github-tone-ieuan-net/dijitali/tone-ieuan-net"
+            "GIT_CONFIG_VALUE_5": "ssh://git@github-tone-ieuan-net/dijitali/tone-ieuan-net",
+            "GIT_CONFIG_KEY_6": "url.https://x-access-token:${{ secrets.RENOVATE_SITES_TOKEN }}@github.com/dijitali/edgj-co-uk.insteadOf",
+            "GIT_CONFIG_VALUE_6": "ssh://git@github-edgj-co-uk/dijitali/edgj-co-uk"
             }
 
   test-lock-maintenance:

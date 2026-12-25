@@ -45,6 +45,7 @@
       net-diagnostics
       jnkns-uk
       tone-ieuan-net
+      edgj-co-uk
       ;
   };
 
