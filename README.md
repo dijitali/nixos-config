@@ -145,9 +145,8 @@ make deploy    # build here, activate over SSH (nixos-rebuild --target-host)
 `make deploy` ships this checkout as it is, branch and uncommitted changes
 included; the next nightly auto-upgrade returns the server to `main`.
 
-`modules/server.nix` enables passwordless sudo for `wheel` so this, and the
-`sudo systemctl reload caddy` in ieuan-net's deploy script, run without a
-prompt. The server also auto-upgrades from this flake on GitHub
+`modules/server.nix` enables passwordless sudo for `wheel` so this runs
+without a prompt. The server also auto-upgrades from this flake on GitHub
 (`modules/nix.nix`), so pushing a new `flake.lock` updates it too.
 
 ### Vulnerability reports
