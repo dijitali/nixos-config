@@ -30,6 +30,8 @@ let
       system = "/run/current-system";
       stateDir = "/var/lib/vuln-scan";
       cacheDir = "/var/cache/vuln-scan";
+      # A run that hasn't finished in an hour is crawling at MemoryHigh.
+      vulnixTimeoutSec = 3600;
     }
   );
 
@@ -163,17 +165,27 @@ in
         # on a 3.7 GB server, enough to have the kernel OOM-kill Caddy. Above
         # MemoryHigh the scan is throttled and its memory reclaimed (page cache
         # first, then swapped to zram, modules/server.nix), so a rebuild is
-        # slower but still finishes; MemoryMax is the hard stop. zram's
+        # slower and may not finish; MemoryMax is the hard stop. zram's
         # compressed pages are not charged to this cgroup, so MemorySwapMax
         # caps what the scan may push into zram (at ~3:1 that is under 200 MB
         # of RAM), keeping about 1 GB for everything else. Hitting MemoryMax
-        # kills vulnix inside this unit only, and the failure is mailed
-        # (onFailure, or the report says vulnix couldn't run). The positive OOM score makes the scan the
-        # first choice if the whole machine runs out anyway.
+        # kills vulnix inside this unit only. OOMPolicy=continue keeps the unit
+        # (and so the script) running after that kill, as systemd's default
+        # stops the whole unit: the report then goes out with govulncheck's
+        # findings and a note that vulnix couldn't run, rather than a failure
+        # mail. The script also stops vulnix after an hour (vulnixTimeoutSec),
+        # since a rebuild throttled at MemoryHigh crawled for five hours before
+        # reaching MemoryMax. vulnix commits its cache only at the end of a
+        # rebuild, and rebuilds whenever the last one is 7 days old, so after a
+        # rebuild is stopped each weekly run starts it again: these limits
+        # protect the server, they don't get vulnix's results back. The
+        # positive OOM score makes the scan the first choice if the whole
+        # machine runs out anyway.
         MemoryHigh = "1536M";
         MemoryMax = "2560M";
         MemorySwapMax = "512M";
         OOMScoreAdjust = 500;
+        OOMPolicy = "continue";
       };
     };
 
