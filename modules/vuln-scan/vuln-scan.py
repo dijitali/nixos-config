@@ -50,12 +50,15 @@ def scan_vulnix(cfg, system, problems):
             ],
             timeout=timeout,
         )
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as err:
         # Throttled at the unit's MemoryHigh, a feed rebuild crawls for hours
         # rather than failing; better a report without vulnix than none.
         problems.append(
             f"vulnix was stopped after {timeout // 60} minutes, most likely "
-            "throttled at the unit's memory limit while rebuilding its NVD cache."
+            "throttled at the unit's memory limit while rebuilding its NVD cache. "
+            "Later runs will start that rebuild again.\n"
+            # Bytes despite text=True, or None if nothing was captured.
+            + tail((err.stderr or b"").decode(errors="replace"))
         )
         return []
     # Exit 2 means both "vulnerable" and "crashed"; only valid JSON tells them apart.
