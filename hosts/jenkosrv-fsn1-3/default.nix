@@ -57,6 +57,9 @@
     enable = true;
     mailTo = "hi@ieuan.net";
     smtp.passwordFile = "/nix/persist/secrets/smtp-password";
+    # vulnix runs in vps-config's weekly workflow (vuln-scan.yml): its NVD
+    # cache rebuild doesn't fit in this server's memory.
+    scanners = [ "govulncheck" ];
     goIgnore = {
       "GO-2026-5932" =
         "Deprecation notice for x/crypto/openpgp (linked by Caddy and Tailscale) with no fixed version; nothing to upgrade to.";

@@ -152,22 +152,28 @@ prompt. The server also auto-upgrades from this flake on GitHub
 
 ### Vulnerability reports
 
-Every Monday the server scans what it is actually running and emails
-hi@ieuan.net (`modules/vuln-scan`): vulnix checks the runtime closure against
-NVD, and govulncheck checks every Go binary against the Go vulnerability
-database (it catches what NVD hasn't categorised yet, and dependency modules
-compiled into a binary). Clean weeks send nothing; a failed scan sends its
-log. Reports never go into this repo, which is public.
+Two weekly reports go to hi@ieuan.net, both from
+`modules/vuln-scan/vuln-scan.py`:
+
+- **govulncheck**, on the server, checks every Go binary it is actually
+  running against the Go vulnerability database (it catches what NVD hasn't
+  categorised yet, and dependency modules compiled into a binary).
+- **vulnix**, in the private vps-config repo's `vuln-scan.yml` workflow, builds
+  the server's system from `main` and checks its runtime closure against NVD.
+  It doesn't run on the server because its NVD cache rebuild needs more memory
+  than the server has.
+
+Clean weeks send nothing; a failed scan sends its log (the workflow: GitHub's
+failed-run email). Reports never go into this repo, which is public.
 
 Triage false positives into `modules/vuln-scan/vulnix-whitelist.toml` (per
 package and CVE, with the reason) or `security.vulnScan.goIgnore` in the host
-file. To run a scan now: `sudo systemctl start vuln-scan` on the server.
+file. To run a scan now: `sudo systemctl start vuln-scan` on the server, or
+*Run workflow* in vps-config.
 
 The scan mails through Fastmail with an app password in
 `/nix/persist/secrets/smtp-password` (root, 0400), written at install time
-by vps-config. vulnix needs the system's `.drv` files, which exist once an
-auto-upgrade has evaluated the flake on the server; right after a
-`make deploy` the report says vulnix couldn't run.
+by vps-config; the workflow has its own copy as a secret.
 
 ## Testing
 
