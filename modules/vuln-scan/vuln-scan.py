@@ -25,8 +25,8 @@ from pathlib import Path
 GO_BUILDINFO_MAGIC = b"\xff Go buildinf:"
 
 
-def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True)
+def run(cmd, timeout=None):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
 def tail(text, lines=20):
@@ -35,27 +35,44 @@ def tail(text, lines=20):
 
 def scan_vulnix(cfg, system, problems):
     """CVSS >= minScore (or not yet scored) CVEs in the runtime closure."""
-    proc = run(
-        [
-            "vulnix",
-            "--closure",
-            "--json",
-            "--cache-dir",
-            cfg["cacheDir"],
-            "--whitelist",
-            cfg["whitelist"],
-            system,
-        ]
-    )
+    timeout = cfg["vulnixTimeoutSec"]
+    try:
+        proc = run(
+            [
+                "vulnix",
+                "--closure",
+                "--json",
+                "--cache-dir",
+                cfg["cacheDir"],
+                "--whitelist",
+                cfg["whitelist"],
+                system,
+            ],
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        # Throttled at the unit's MemoryHigh, a feed rebuild crawls for hours
+        # rather than failing; better a report without vulnix than none.
+        problems.append(
+            f"vulnix was stopped after {timeout // 60} minutes, most likely "
+            "throttled at the unit's memory limit while rebuilding its NVD cache."
+        )
+        return []
     # Exit 2 means both "vulnerable" and "crashed"; only valid JSON tells them apart.
     try:
         items = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        problems.append(
-            f"vulnix failed (exit {proc.returncode}). A system deployed with "
-            "`make deploy` has no .drv files here until the next auto-upgrade.\n"
-            + tail(proc.stderr)
-        )
+        if proc.returncode < 0:
+            reason = (
+                f"vulnix was killed (signal {-proc.returncode}), most likely by "
+                "the unit's MemoryMax while rebuilding its NVD cache."
+            )
+        else:
+            reason = (
+                f"vulnix failed (exit {proc.returncode}). A system deployed with "
+                "`make deploy` has no .drv files here until the next auto-upgrade."
+            )
+        problems.append(reason + "\n" + tail(proc.stderr))
         return []
     findings = []
     for item in items:
