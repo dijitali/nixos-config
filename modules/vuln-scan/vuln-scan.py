@@ -8,6 +8,11 @@ Two scanners, because neither alone sees everything:
   database, which covers the Go standard library and modules compiled into a
   binary. Only symbol-level findings (the vulnerable code is reachable) count.
 
+The config's "scanners" says which of the two to run: the server runs
+govulncheck, and vps-config's weekly workflow runs vulnix, whose NVD cache
+rebuild needs more memory than the server has. The workflow also sets
+"hostName", as its own means nothing.
+
 A report is mailed when anything is open, when something was resolved since
 the last report, or when a scanner failed. Clean runs stay quiet.
 """
@@ -234,18 +239,27 @@ def send(cfg, subject, body):
 
 def main():
     cfg = json.loads(Path(sys.argv[1]).read_text())
-    host = socket.gethostname()
+    host = cfg.get("hostName") or socket.gethostname()
+    scanners = cfg["scanners"]
     system = os.path.realpath(cfg["system"])
     problems = []
 
-    vulnix = scan_vulnix(cfg, system, problems)
-    go = scan_go(cfg, system, problems)
+    vulnix = scan_vulnix(cfg, system, problems) if "vulnix" in scanners else []
+    go = scan_go(cfg, system, problems) if "govulncheck" in scanners else []
 
     state_file = Path(cfg["stateDir"], "reported.json")
     try:
         previous = set(json.loads(state_file.read_text()))
     except FileNotFoundError:
         previous = set()
+    # Findings of a scanner that no longer runs here aren't resolved, just
+    # reported elsewhere. Go keys start with the advisory ID, vulnix's with the
+    # package name.
+    previous = {
+        key
+        for key in previous
+        if ("govulncheck" if key.startswith("GO-") else "vulnix") in scanners
+    }
     current = {f["key"] for f in vulnix + go}
     new, resolved = current - previous, previous - current
     # A scanner that failed found nothing; that is not the same as "resolved",
@@ -256,12 +270,14 @@ def main():
         remembered = current | previous
 
     if current or resolved or problems:
+        # With the scanners split across machines, say whose report this is.
+        label = f"[{host}] " + (f"{scanners[0]}: " if len(scanners) == 1 else "")
         if current:
-            subject = f"[{host}] {len(current)} open vulnerabilities ({len(new)} new)"
+            subject = f"{label}{len(current)} open vulnerabilities ({len(new)} new)"
         elif resolved:
-            subject = f"[{host}] all clear: {len(resolved)} resolved"
+            subject = f"{label}all clear: {len(resolved)} resolved"
         else:
-            subject = f"[{host}] vulnerability scan incomplete"
+            subject = f"{label}vulnerability scan incomplete"
         if problems and current:
             subject += ", scan incomplete"
         send(cfg, subject, format_report(host, system, vulnix, go, new, resolved, problems))

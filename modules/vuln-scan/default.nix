@@ -8,6 +8,8 @@
 # vulnix needs the system's .drv files, which exist here once an auto-upgrade
 # has evaluated the flake on the server (a `make deploy` copies outputs only);
 # until then the report says vulnix couldn't run and govulncheck still does.
+# A small server can leave vulnix to vps-config's weekly workflow, which runs
+# the same script over a build of `main` (`scanners`).
 {
   config,
   lib,
@@ -25,6 +27,7 @@ let
         mailFrom
         minScore
         goIgnore
+        scanners
         ;
       whitelist = "${cfg.whitelist}";
       system = "/run/current-system";
@@ -92,6 +95,23 @@ in
       description = "Lowest CVSS v3 base score reported from vulnix. Not-yet-scored CVEs are always reported.";
     };
 
+    scanners = lib.mkOption {
+      type = lib.types.nonEmptyListOf (
+        lib.types.enum [
+          "vulnix"
+          "govulncheck"
+        ]
+      );
+      default = [
+        "vulnix"
+        "govulncheck"
+      ];
+      description = ''
+        Which scanners to run here. vulnix has peaked at 2.8 GB of memory
+        rebuilding its NVD cache; govulncheck stays well under 1 GB.
+      '';
+    };
+
     whitelist = lib.mkOption {
       type = lib.types.path;
       default = ./vulnix-whitelist.toml;
@@ -134,9 +154,7 @@ in
       ];
       wants = [ "network-online.target" ];
       onFailure = [ "mail-unit-failure@vuln-scan.service" ];
-      path = [
-        pkgs.vulnix
-        pkgs.govulncheck
+      path = map (scanner: pkgs.${scanner}) cfg.scanners ++ [
         pkgs.msmtp
         config.nix.package
       ];
