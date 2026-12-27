@@ -4,7 +4,7 @@ NIXNAME ?= jenkonix-2
 # Remote server to deploy with `make deploy` (built here, activated over SSH).
 SERVER ?= jenkosrv-fsn1-3
 
-.PHONY: switch test boot deploy test-server droid update update-sites check fmt
+.PHONY: switch test boot deploy test-server update update-sites check fmt
 
 # Build and activate, making it the default boot entry.
 switch:
@@ -28,11 +28,7 @@ deploy:
 test-server:
 	nix build ".#checks.x86_64-linux.$(SERVER)" -L
 
-# Activate the Nix-on-Droid environment (run this on the Android device).
-droid:
-	nix-on-droid switch --flake ".#default"
-
-# Bump flake inputs (nixpkgs, home-manager, nixos-hardware, nix-on-droid) in flake.lock.
+# Bump flake inputs (nixpkgs, home-manager, nixos-hardware) in flake.lock.
 update:
 	nix flake update
 	scripts/update-caddy-hash.sh

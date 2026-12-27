@@ -68,16 +68,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Nix on Android (Termux). nix-on-droid has no release-26.05 branch, so
-    # track master and have it follow this flake's nixpkgs/home-manager (26.05).
-    # The exact commit is pinned in flake.lock; swap to a release-26.05 branch
-    # once one is cut.
-    nix-on-droid = {
-      url = "github:nix-community/nix-on-droid";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
-
     # Numtide's packaging of AI tools; used for Claude Desktop (the official
     # Linux beta .deb, repackaged; see modules/packages.nix). Deliberately
     # not following our nixpkgs: their binary cache only hits when the
@@ -112,17 +102,6 @@
       checks.x86_64-linux.jenkosrv-fsn1-3 = import ./tests/jenkosrv-fsn1-3.nix {
         inherit inputs;
         pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
-      };
-
-      # Android / Termux environment, activated on-device with
-      # `nix-on-droid switch --flake .#default`.
-      nixOnDroidConfigurations.default = inputs.nix-on-droid.lib.nixOnDroidConfiguration {
-        pkgs = import inputs.nixpkgs {
-          system = "aarch64-linux";
-          config.allowUnfree = true;
-        };
-        extraSpecialArgs = { inherit inputs; };
-        modules = [ ./hosts/droid ];
       };
     };
 }
