@@ -4,7 +4,7 @@ NIXNAME ?= jenkonix-2
 # Remote server to deploy with `make deploy` (built here, activated over SSH).
 SERVER ?= jenkosrv-fsn1-3
 
-.PHONY: switch test boot deploy test-server update update-sites check fmt
+.PHONY: switch test boot deploy test-server droid update update-sites check fmt
 
 # Build and activate, making it the default boot entry.
 switch:
@@ -27,6 +27,11 @@ deploy:
 # Boot the server config in VMs and check its sites (tests/jenkosrv-fsn1-3.nix).
 test-server:
 	nix build ".#checks.x86_64-linux.$(SERVER)" -L
+
+# Build and activate the phone's Home Manager config (run this on the phone, in
+# the Terminal app's Debian).
+droid:
+	home-manager switch --flake ".#droid"
 
 # Bump flake inputs (nixpkgs, home-manager, nixos-hardware) in flake.lock.
 update:

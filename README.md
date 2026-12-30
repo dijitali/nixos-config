@@ -34,10 +34,12 @@ Flake-based NixOS + Home Manager configuration.
 │   └── ieuan/
 │       ├── nixos.nix         # System account (desktop)
 │       ├── server.nix        # System account (headless: SSH keys, wheel)
-│       └── home.nix          # Home Manager configuration
+│       ├── common.nix        # Home Manager: shared by the laptop and the phone
+│       ├── home.nix          # Home Manager: laptop
+│       └── droid.nix         # Home Manager: phone (see Phone)
 ├── tests/
 │   └── jenkosrv-fsn1-3.nix   # NixOS VM test of the web server (see Testing)
-└── Makefile                  # switch / test / boot / deploy / test-server / update / check / fmt
+└── Makefile                  # switch / test / boot / deploy / test-server / droid / update / check / fmt
 ```
 
 Adding a new machine is a single `mkSystem` entry in `flake.nix` plus a
@@ -220,6 +222,44 @@ nix build .#checks.x86_64-linux.jenkosrv-fsn1-3.driverInteractive
 
 If QEMU fails with a glibc version error, unset `LD_LIBRARY_PATH` in that
 shell first.
+
+## Phone
+
+`homeConfigurations.droid` is for the Debian VM in Android's Terminal app
+(arm64, user `droid`). Debian runs the system and Home Manager runs on its own
+on top, so there is no `hosts/` entry. It has the laptop's shell, git and SSH
+settings (`users/ieuan/common.nix`) plus a few terminal tools, without the
+desktop parts or commit signing, as the VM can't use the YubiKeys.
+
+First-time setup, in the Terminal app. Install Nix:
+
+```sh
+sh <(curl -L https://nixos.org/nix/install) --daemon
+```
+
+Then open a new tab and activate the config. Debian's own `.bashrc` and
+`.profile` are kept with a `.backup` suffix:
+
+```sh
+HOME_MANAGER_BACKUP_EXT=backup nix \
+  --extra-experimental-features 'nix-command flakes' run \
+  github:dijitali/nixos-config#homeConfigurations.droid.activationPackage
+```
+
+It's about 270 MiB to download and 1.1 GiB on disk. New tabs then open in zsh.
+To apply later changes:
+
+```sh
+home-manager switch --flake github:dijitali/nixos-config#droid --refresh
+make droid     # or, from a checkout
+```
+
+Nothing collects old generations automatically; run
+`nix-collect-garbage --delete-older-than 30d` when space gets short.
+
+An Android update can make the Terminal app insist on reinstalling Debian. The
+old disk is then at `/mnt/backup`; repeat the setup above and copy back what
+you need, such as `~/.ssh`.
 
 ## Rolling Back
 
