@@ -98,6 +98,13 @@
         headless = true;
       };
 
+      # The phone: Debian in Android's Terminal app, so Home Manager on its own.
+      # Named after the VM's user, which is what `home-manager` looks up.
+      homeConfigurations.droid = inputs.home-manager.lib.homeManagerConfiguration {
+        pkgs = inputs.nixpkgs.legacyPackages.aarch64-linux;
+        modules = [ ./users/ieuan/droid.nix ];
+      };
+
       # VM tests, run by `nix flake check` (needs KVM).
       checks.x86_64-linux.jenkosrv-fsn1-3 = import ./tests/jenkosrv-fsn1-3.nix {
         inherit inputs;
