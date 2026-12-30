@@ -35,7 +35,8 @@
   server.tailscaleTags = [ "tag:server" ];
 
   # Sites served by Caddy (modules/web/sites.nix): each is a flake input whose
-  # `caddyConfig` output is its self-contained Caddy config.
+  # `caddyConfig` output is its self-contained Caddy config, content included
+  # (ieuan-net's built site is a store path its config points at).
   web.acmeEmail = "hi@ieuan.net";
   web.sites = {
     inherit (inputs)
@@ -63,14 +64,6 @@
     };
   };
 
-  # ieuan-net's built content is pushed, not built by Nix (it needs a GPG key
-  # and Spotify credentials): `mise run deploy` rsyncs it into /var/www/public
-  # as ieuan, keeping replaced files under /var/backups/ieuan-net.
-  systemd.tmpfiles.rules = [
-    "d /var/www/public 0755 ieuan users -"
-    "d /var/backups/ieuan-net 0755 ieuan users -"
-  ];
-
   # State that must survive the wipe-on-boot root, on the /persist volume (see
   # modules/impermanence.nix for the baseline list).
   environment.persistence."/persist".directories = [
@@ -87,17 +80,6 @@
     # to rebuild).
     "/var/lib/vuln-scan"
     "/var/cache/vuln-scan"
-    # ieuan-net's pushed site content (site configs come from Nix).
-    {
-      directory = "/var/www";
-      mode = "0755";
-    }
-    {
-      directory = "/var/backups/ieuan-net";
-      user = "ieuan";
-      group = "users";
-      mode = "0755";
-    }
   ];
 
   # Shell history (histFile in users/ieuan/server.nix).
