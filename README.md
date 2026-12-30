@@ -196,6 +196,14 @@ log ends with the failing subtest and assertion. Nix caches a passing result,
 so it only re-runs when the config, a locked site or the test changes (force it with
 `--rebuild`).
 
+Pull requests from branches of this repo run it on GitHub too
+(`.github/workflows/test.yml`), after checking that the laptop and the phone
+evaluate, so a change can be written on a machine that can't run the test.
+It takes about ten minutes. Renovate's lock maintenance PR is tested by its own
+workflow (see [Updating](#updating)), and PRs from forks aren't tested, as they
+can't fetch the private site repos. Nothing stops an untested or failing PR
+from being merged unless `test-server` is a required check on `main`.
+
 **Requirements.** KVM (`/dev/kvm`) on the machine running it, and SSH access
 to the private site repos, since the sites are flake inputs fetched over the
 `github-*` host aliases that Home Manager adds to `~/.ssh/config`. On a fresh
