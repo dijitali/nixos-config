@@ -22,6 +22,6 @@
     "automerge": true,
     "automergeType": "pr",
     "platformAutomerge": false,
-    "prBodyNotes": ["This is `nix flake update` of every input, the site repos included, so their Caddy configs ship with it. The Renovate workflow tests it (server VM test, laptop evaluation) and reports `test-server` on this commit. Once that is green the workflow starts another Renovate run, which merges it, and the 04:40 auto-upgrade deploys it (rebooting if the kernel changed). A failed test leaves the PR open."]
+    "prBodyNotes": ["This is `nix flake update` of every input, the site repos included, so their Caddy configs ship with it. The Renovate workflow tests it (server VM test, laptop and phone evaluation) and reports `test-server` on this commit. Once that is green the workflow starts another Renovate run, which merges it, and the 04:40 auto-upgrade deploys it (rebooting if the kernel changed). A failed test leaves the PR open."]
   }
 }

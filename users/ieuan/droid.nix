@@ -48,7 +48,7 @@
     ];
   };
 
-  # The Terminal app always starts `bash -l`, whatever the login shell is, so
+  # The Terminal app logs in as `droid`, whose login shell in Debian is bash, so
   # switch to zsh from there. Only login shells switch: typing `bash` still
   # gives bash, and if zsh is ever missing the terminal stays usable.
   programs.bash = {

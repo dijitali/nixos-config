@@ -103,7 +103,7 @@ input, the site repos included, so whatever a site has merged (its own
 Renovate PRs, a Caddy change) ships with it. Merging a PR is the deploy, since
 the nightly auto-upgrade builds `main`, and that PR merges itself: the
 workflow's second job runs the server VM test (`make test-server`, with KVM)
-and evaluates the laptop, then reports a `test-server` status that Renovate's
+and evaluates the laptop and the phone, then reports a `test-server` status that Renovate's
 automerge waits for. A failed test leaves the PR open; re-test it with *Run
 workflow* and "retest" ticked. Other Renovate PRs (a nixpkgs channel jump)
 stay manual. Caddy is built with the caddy-ratelimit plugin, pinned by a
@@ -200,7 +200,9 @@ Pull requests from branches of this repo run it on GitHub too
 (`.github/workflows/test.yml`), after checking that the laptop and the phone
 evaluate, so a change can be written on a machine that can't run the test.
 It takes about ten minutes. Renovate's lock maintenance PR is tested by its own
-workflow (see [Updating](#updating)), and PRs from forks aren't tested, as they
+workflow (see [Updating](#updating)). Renovate's other PRs (a nixpkgs channel
+jump) aren't tested by either, as GitHub starts no workflows for them: close and
+reopen the PR yourself to run the test. PRs from forks aren't tested, as they
 can't fetch the private site repos. Nothing stops an untested or failing PR
 from being merged unless `test-server` is a required check on `main`.
 
@@ -237,7 +239,9 @@ shell first.
 (arm64, user `droid`). Debian runs the system and Home Manager runs on its own
 on top, so there is no `hosts/` entry. It has the laptop's shell, git and SSH
 settings (`users/ieuan/common.nix`) plus a few terminal tools, without the
-desktop parts or commit signing, as the VM can't use the YubiKeys.
+desktop parts or commit signing, as the VM can't use the YubiKeys. `main` only
+accepts signed commits, so squash-merge PRs with commits made on the phone:
+GitHub signs the squashed commit.
 
 First-time setup, in the Terminal app. Install Nix:
 

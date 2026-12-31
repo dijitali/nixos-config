@@ -23,8 +23,8 @@
 # Keep the triggers to schedule and workflow_dispatch: never a
 # pull_request_target, which would hand the secret to code from a fork.
 #
-# The second job tests Renovate's lock update (the server's NixOS VM test,
-# plus an evaluation of the laptop) and reports it as a commit status, which
+# The second job tests Renovate's lock update (the server's NixOS VM test, plus
+# evaluations of the laptop and the phone) and reports it as a commit status, which
 # renovate.json's automerge waits for. It runs here because GitHub starts no
 # workflows for PRs opened with GITHUB_TOKEN. When the test passes, the third
 # job dispatches this workflow again so Renovate merges the PR within minutes
@@ -183,13 +183,19 @@ jobs:
         # evaluation errors before the laptop's own auto-upgrade does.
         run: nix eval --raw .#nixosConfigurations.jenkonix-2.config.system.build.toplevel.drvPath
 
+      - name: Phone evaluates
+        if: steps.pr.outputs.sha
+        # The phone is arm64, so it can't be built here either. Without this, an
+        # update that breaks it would merge and then fail every other PR's test.
+        run: nix eval --raw .#homeConfigurations.droid.activationPackage.drvPath
+
       - name: Report result
         if: always() && steps.pr.outputs.sha
         env:
           STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
         run: |
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/${{ steps.pr.outputs.sha }}" \
-            -f state="$STATE" -f context="$CONTEXT" -f description="Server VM test and laptop evaluation: $STATE" \
+            -f state="$STATE" -f context="$CONTEXT" -f description="Server VM test, laptop and phone evaluation: $STATE" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       - name: Note that the test passed
